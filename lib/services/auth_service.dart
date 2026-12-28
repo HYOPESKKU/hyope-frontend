@@ -42,7 +42,7 @@ class AuthService {
     required String phoneNumber,
     required String email,
     required String gender, // 'MALE' | 'FEMALE'
-    required String role, // 'GUARDIAN' | 'ORG_ADMIN'
+    String inviteCode = '', // 기관(복지사) 가입에만 필요
   }) async {
     try {
       await _client.post(
@@ -57,10 +57,14 @@ class AuthService {
           'phoneNumber': phoneNumber,
           'email': email,
           'gender': gender,
-          'role': role,
+          'role': inviteCode.isEmpty ? 'GUARDIAN' : 'ORG_ADMIN',
+          if (inviteCode.isNotEmpty) 'inviteCode': inviteCode,
         },
       );
     } on ApiException catch (e) {
+      if (e.statusCode == 403 && inviteCode.isNotEmpty) {
+        throw AuthException('기관 초대 코드가 올바르지 않거나 만료되었습니다.');
+      }
       throw AuthException(_authFailureMessage(e, '회원가입에 실패했습니다. 이미 존재하는 아이디일 수 있습니다.'));
     }
   }
