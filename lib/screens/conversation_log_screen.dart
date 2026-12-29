@@ -34,12 +34,12 @@ class _ConversationLogScreenState extends State<ConversationLogScreen> {
     final logs = await CallLogService().findByRecipient(widget.recipientId);
     final assessments = await AssessmentService().findByRecipient(widget.recipientId);
 
-    // callLogId 기준으로 요약(summary)을 매칭할 수 있도록 맵으로 변환
-    final summaryByCallLogId = <int, String>{
-      for (final a in assessments) a.callLogId: a.summary,
+    // callLogId 기준으로 평가를 매칭할 수 있도록 맵으로 변환
+    final assessmentByCallLogId = <int, DailyAssessment>{
+      for (final a in assessments) a.callLogId: a,
     };
 
-    return _ConversationLogData(logs: logs, summaryByCallLogId: summaryByCallLogId);
+    return _ConversationLogData(logs: logs, assessmentByCallLogId: assessmentByCallLogId);
   }
 
   Future<void> _reload() async {
@@ -142,7 +142,7 @@ class _ConversationLogScreenState extends State<ConversationLogScreen> {
                           delegate: SliverChildBuilderDelegate(
                             (context, index) => _ConversationLogTile(
                               log: logs[index],
-                              summary: data.summaryByCallLogId[logs[index].id],
+                              assessment: data.assessmentByCallLogId[logs[index].id],
                             ),
                             childCount: logs.length,
                           ),
@@ -162,9 +162,9 @@ class _ConversationLogScreenState extends State<ConversationLogScreen> {
 
 class _ConversationLogData {
   final List<ConversationLog> logs;
-  final Map<int, String> summaryByCallLogId;
+  final Map<int, DailyAssessment> assessmentByCallLogId;
 
-  const _ConversationLogData({required this.logs, required this.summaryByCallLogId});
+  const _ConversationLogData({required this.logs, required this.assessmentByCallLogId});
 }
 
 class _ScreenTitle extends StatelessWidget {
@@ -175,7 +175,7 @@ class _ScreenTitle extends StatelessWidget {
     return const Padding(
       padding: EdgeInsets.fromLTRB(16, 14, 16, 8),
       child: Text(
-        '상담 대화내역',
+        '통화내역',
         style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
       ),
     );
@@ -253,7 +253,7 @@ class _EmptyWeek extends StatelessWidget {
           Icon(Icons.event_busy_outlined, size: 38, color: Color(0xFF9AA2B4)),
           SizedBox(height: 12),
           Text(
-            '이 주에는 대화내역이 없습니다.',
+            '이 주에는 통화내역이 없습니다.',
             style: TextStyle(
               fontSize: 14.5,
               fontWeight: FontWeight.w700,
@@ -273,9 +273,9 @@ class _EmptyWeek extends StatelessWidget {
 
 class _ConversationLogTile extends StatelessWidget {
   final ConversationLog log;
-  final String? summary;
+  final DailyAssessment? assessment;
 
-  const _ConversationLogTile({required this.log, required this.summary});
+  const _ConversationLogTile({required this.log, required this.assessment});
 
   String get _dateLabel {
     final d = log.startedAt;
@@ -290,7 +290,8 @@ class _ConversationLogTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasSummary = summary != null && summary!.trim().isNotEmpty;
+    final summary = assessment?.summary;
+    final hasSummary = summary != null && summary.trim().isNotEmpty;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 10),
@@ -303,7 +304,7 @@ class _ConversationLogTile extends StatelessWidget {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         onTap: () {
           Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => ConversationDetailScreen(log: log)),
+            MaterialPageRoute(builder: (_) => ConversationDetailScreen(log: log, assessment: assessment)),
           );
         },
         leading: const CircleAvatar(
@@ -320,7 +321,7 @@ class _ConversationLogTile extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              hasSummary ? summary! : '요약이 아직 준비되지 않았습니다.',
+              hasSummary ? summary : '요약이 아직 준비되지 않았습니다.',
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(

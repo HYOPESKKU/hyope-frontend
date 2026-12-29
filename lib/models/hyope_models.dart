@@ -325,6 +325,9 @@ class DailyAssessment {
   /// 정상적인 통화에서도 생긴다. 점수 칸의 값은 측정값이 아니다.
   final List<String> notAskedCategories;
 
+  /// 영역(영문 키)별 판정. 이 정보가 없던 때의 기록은 비어 있다.
+  final Map<String, String?> judgments;
+
   const DailyAssessment({
     required this.id,
     required this.recipientId,
@@ -341,6 +344,7 @@ class DailyAssessment {
     required this.adherenceRecords,
     this.incompleteCategories = const [],
     this.notAskedCategories = const [],
+    this.judgments = const {},
   });
 
   /// 날짜를 못 받은 기록. 발신 자체가 실패했을 때 이렇게 온다.
@@ -396,6 +400,12 @@ class DailyAssessment {
         ? rawIncompleteCategories.map((e) => e.toString()).toList()
         : const <String>[];
 
+    final evidence = json['evidence'];
+    final rawJudgments = evidence is Map ? evidence['judgments'] : null;
+    final judgments = rawJudgments is Map
+        ? rawJudgments.map((k, v) => MapEntry(k.toString(), v?.toString()))
+        : const <String, String?>{};
+
     final rawNotAsked = json['notAskedCategories'];
     final notAskedCategories = rawNotAsked is List
         ? rawNotAsked.map((e) => e.toString()).toList()
@@ -417,6 +427,7 @@ class DailyAssessment {
       adherenceRecords: adherenceRecords,
       incompleteCategories: incompleteCategories,
       notAskedCategories: notAskedCategories,
+      judgments: judgments,
     );
   }
 }
@@ -670,32 +681,6 @@ class ConversationLog {
       endedAt: _toDateOrNull(json['endedAt'] ?? json['ended_at']),
       durationSec: _toInt(json['durationSec']),
       status: parseCallStatus(json['status'] as String? ?? 'ANALYZING'),
-    );
-  }
-}
-
-class ConversationMessage {
-  final int callLogId;
-  final int sequence;
-  final String question;
-  final String answer;
-  final DateTime askedAt;
-
-  const ConversationMessage({
-    required this.callLogId,
-    required this.sequence,
-    required this.question,
-    required this.answer,
-    required this.askedAt,
-  });
-
-  factory ConversationMessage.fromJson(Map<String, dynamic> json) {
-    return ConversationMessage(
-      callLogId: _toInt(json['call_log_id'] ?? json['callLogId']),
-      sequence: _toInt(json['sequence']),
-      question: json['question'] as String? ?? '',
-      answer: json['answer'] as String? ?? '',
-      askedAt: _toDate(json['askedAt'] ?? json['asked_at']),
     );
   }
 }

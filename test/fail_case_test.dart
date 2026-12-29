@@ -92,19 +92,6 @@ void main() {
         returnsNormally,
       );
     });
-
-    test('askedAt이 null인 메시지도 파싱된다 (무응답)', () {
-      expect(
-        () => ConversationMessage.fromJson({
-          'callLogId': 1,
-          'sequence': 1,
-          'question': '오늘 약은 드셨나요?',
-          'answer': null,
-          'askedAt': null,
-        }),
-        returnsNormally,
-      );
-    });
   });
 
   _measuredTests();

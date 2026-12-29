@@ -448,7 +448,7 @@ Future<void> _deleteNotification(int id) async {
           const NavigationDestination(
             icon: Icon(Icons.chat_bubble_outline_rounded),
             selectedIcon: Icon(Icons.chat_bubble_rounded),
-            label: '대화내역',
+            label: '통화내역',
           ),
           NavigationDestination(
             icon: Badge(
