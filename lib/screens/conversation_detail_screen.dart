@@ -1,31 +1,42 @@
 import 'package:flutter/material.dart';
 
 import '../models/hyope_models.dart';
-import '../services/call_log_service.dart';
 
-class ConversationDetailScreen extends StatefulWidget {
+/// 통화 한 건의 요약과 영역별 상태. 어르신이 하신 말은 서버가 보내지 않는다.
+class ConversationDetailScreen extends StatelessWidget {
   final ConversationLog log;
+  final DailyAssessment? assessment;
 
-  const ConversationDetailScreen({super.key, required this.log});
+  const ConversationDetailScreen({
+    super.key,
+    required this.log,
+    required this.assessment,
+  });
 
-  @override
-  State<ConversationDetailScreen> createState() => _ConversationDetailScreenState();
-}
+  static const _areas = {
+    'health': '건강',
+    'depression': '우울',
+    'anxiety': '불안',
+    'cognitive': '인지기능',
+    'meal': '식사',
+    'medication': '복약',
+  };
 
-class _ConversationDetailScreenState extends State<ConversationDetailScreen> {
-  late final Future<List<ConversationMessage>> _future;
-
-  @override
-  void initState() {
-    super.initState();
-    _future = CallLogService().findEntries(widget.log.id);
-  }
+  static (String, Color) _status(String? judgment) => switch (judgment) {
+        '문제없음' => ('양호', const Color(0xFF2FB86E)),
+        '문제있음' => ('확인 필요', const Color(0xFFE74747)),
+        '미실시' => ('미실시', const Color(0xFF9AA2B4)),
+        _ => ('미확인', const Color(0xFF9AA2B4)),
+      };
 
   @override
   Widget build(BuildContext context) {
+    final summary = assessment?.summary.trim() ?? '';
+    final judgments = assessment?.judgments ?? const <String, String?>{};
+
     return Scaffold(
       appBar: AppBar(
-        title: const Text('상담 내역 상세'),
+        title: const Text('통화 내역 상세'),
         backgroundColor: const Color(0xFFF5F7FB),
         surfaceTintColor: Colors.transparent,
       ),
@@ -33,45 +44,49 @@ class _ConversationDetailScreenState extends State<ConversationDetailScreen> {
         child: Center(
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 430),
-            child: FutureBuilder<List<ConversationMessage>>(
-              future: _future,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState != ConnectionState.done) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-
-                if (snapshot.hasError) {
-                  return const Center(child: Text('대화 내용을 불러오지 못했습니다.'));
-                }
-
-                final entries = snapshot.data ?? [];
-                if (entries.isEmpty) {
-                  return const Center(child: Text('대화 기록이 없습니다.'));
-                }
-
-                return ListView(
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.all(14),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEFF1F6),
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Text(
-                        '${widget.log.status.label} · 총 ${entries.length}개 질문',
-                        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-                      ),
+            child: ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                _Section(
+                  title: log.status.label,
+                  child: Text('${log.durationSec ~/ 60}분 ${log.durationSec % 60}초'),
+                ),
+                _Section(
+                  title: '통화 요약',
+                  child: Text(
+                    summary.isEmpty ? '이 통화에는 요약이 없습니다.' : summary,
+                    style: const TextStyle(height: 1.5),
+                  ),
+                ),
+                if (judgments.isNotEmpty)
+                  _Section(
+                    title: '영역별 상태',
+                    child: Column(
+                      children: [
+                        for (final area in _areas.entries)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 5),
+                            child: Row(
+                              children: [
+                                Expanded(child: Text(area.value)),
+                                Text(
+                                  _status(judgments[area.key]).$1,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                    color: _status(judgments[area.key]).$2,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
                     ),
-                    const SizedBox(height: 20),
-                    for (final entry in entries) ...[
-                      _MessageBubble(text: entry.question, isAi: true),
-                      _MessageBubble(text: entry.answer, isAi: false),
-                      const SizedBox(height: 10),
-                    ],
-                  ],
-                );
-              },
+                  ),
+                const Text(
+                  '어르신의 사생활을 지키기 위해 대화 내용은 저장하거나 보여드리지 않습니다.',
+                  style: TextStyle(fontSize: 12, color: Color(0xFF8A92A6)),
+                ),
+              ],
             ),
           ),
         ),
@@ -80,47 +95,30 @@ class _ConversationDetailScreenState extends State<ConversationDetailScreen> {
   }
 }
 
-class _MessageBubble extends StatelessWidget {
-  final String text;
-  final bool isAi;
+class _Section extends StatelessWidget {
+  final String title;
+  final Widget child;
 
-  const _MessageBubble({required this.text, required this.isAi});
+  const _Section({required this.title, required this.child});
 
   @override
   Widget build(BuildContext context) {
-    // 통화가 끊기거나 어르신이 답을 안 하면 answer가 빈 문자열로 온다
-    // (ConversationMessage.fromJson의 `?? ''`). 그대로 두면 속이 빈 파란
-    // 말풍선이 떠서, 보호자는 답을 안 하신 건지 앱이 잘못된 건지 구분할 수
-    // 없다. 무응답임을 글로 밝힌다.
-    final isMissing = text.trim().isEmpty;
-    final label = isMissing ? (isAi ? '(질문 없음)' : '(응답 없음)') : text;
-
-    final background = isMissing
-        ? const Color(0xFFF2F4F8)
-        : (isAi ? const Color(0xFFEFF1F6) : const Color(0xFF4F80FF));
-    final foreground = isMissing
-        ? const Color(0xFF9AA2B4)
-        : (isAi ? Colors.black87 : Colors.white);
-
-    return Align(
-      alignment: isAi ? Alignment.centerLeft : Alignment.centerRight,
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        constraints: const BoxConstraints(maxWidth: 280),
-        decoration: BoxDecoration(
-          color: background,
-          borderRadius: BorderRadius.circular(16),
-          border:
-              isMissing ? Border.all(color: const Color(0xFFDDE2EC)) : null,
-        ),
-        child: Text(
-          label,
-          style: TextStyle(
-            color: foreground,
-            fontStyle: isMissing ? FontStyle.italic : FontStyle.normal,
-          ),
-        ),
+    return Container(
+      width: double.infinity,
+      margin: const EdgeInsets.only(bottom: 14),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: const Color(0xFFE7EAF2)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+          const SizedBox(height: 8),
+          child,
+        ],
       ),
     );
   }
