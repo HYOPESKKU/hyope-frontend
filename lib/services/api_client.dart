@@ -5,7 +5,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 
 // const String kApiBaseUrl = 'http://localhost:8080';
-const String kApiBaseUrl = 'https://hyope-backend-production.up.railway.app';
+const String kApiBaseUrl = 'https://hyope-backend-production-3b5860c0.up.railway.app';
 
 /// 요청 하나가 기다릴 수 있는 최대 시간.
 ///

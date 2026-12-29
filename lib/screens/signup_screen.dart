@@ -20,11 +20,11 @@ class _SignupScreenState extends State<SignupScreen> {
   final _firstNameController = TextEditingController();
   final _phoneController = TextEditingController();
   final _emailController = TextEditingController();
+  final _inviteCodeController = TextEditingController();
   final _authService = AuthService();
 
   DateTime? _birthDate;
   String _gender = 'MALE'; // 'MALE' | 'FEMALE'
-  String _role = 'GUARDIAN'; // 'GUARDIAN' | 'ORG_ADMIN'
   bool _isLoading = false;
 
   @override
@@ -36,6 +36,7 @@ class _SignupScreenState extends State<SignupScreen> {
     _firstNameController.dispose();
     _phoneController.dispose();
     _emailController.dispose();
+    _inviteCodeController.dispose();
     super.dispose();
   }
 
@@ -71,7 +72,7 @@ class _SignupScreenState extends State<SignupScreen> {
         phoneNumber: _phoneController.text.trim(),
         email: _emailController.text.trim(),
         gender: _gender,
-        role: _role,
+        inviteCode: _inviteCodeController.text.trim(),
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -126,36 +127,6 @@ class _SignupScreenState extends State<SignupScreen> {
                       style: TextStyle(fontSize: 14, color: Color(0xFF7A8294)),
                     ),
                     const SizedBox(height: 24),
-
-                    const Text(
-                      '가입 유형',
-                      style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF182033),
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Expanded(
-                          child: AuthChoiceChip(
-                            label: '보호자',
-                            selected: _role == 'GUARDIAN',
-                            onTap: () => setState(() => _role = 'GUARDIAN'),
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: AuthChoiceChip(
-                            label: '복지사(기관 관리자)',
-                            selected: _role == 'ORG_ADMIN',
-                            onTap: () => setState(() => _role = 'ORG_ADMIN'),
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
 
                     Row(
                       children: [
@@ -299,6 +270,16 @@ class _SignupScreenState extends State<SignupScreen> {
                           if (!v.contains('@')) return '이메일 형식이 올바르지 않습니다';
                           return null;
                         },
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    LabeledField(
+                      label: '기관 초대 코드 (복지사만 입력)',
+                      child: TextFormField(
+                        controller: _inviteCodeController,
+                        textCapitalization: TextCapitalization.characters,
+                        decoration: authInputDecoration(hint: '보호자는 비워두세요'),
                       ),
                     ),
                     const SizedBox(height: 28),
