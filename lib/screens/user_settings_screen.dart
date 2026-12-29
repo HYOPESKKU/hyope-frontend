@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/hyope_models.dart';
+import '../widgets/call_now_button.dart';
 import '../widgets/common_widgets.dart';
 
 class UserSettingsScreen extends StatelessWidget {
@@ -152,6 +153,12 @@ class UserSettingsScreen extends StatelessWidget {
                       icon: Icons.delete_outline,
                       title: '녹음 보관 기간',
                       value: '30일',
+                    ),
+                    const SizedBox(height: 12),
+                    CallNowButton(
+                      // 피보호자를 바꾸면 이전 사람의 요청 상태를 이어받지 않게 한다.
+                      key: ValueKey(recipient.id),
+                      recipient: recipient,
                     ),
                   ],
                 ),
