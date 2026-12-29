@@ -109,10 +109,10 @@ String riskDetailComment(
   double medicationRate,
 ) {
   final signals = <String>[];
-  if (assessment.healthRisk >= 4) signals.add('건강 이상 신호가 다소 높음');
-  if (assessment.depressionScore >= 4) signals.add('우울 관련 표현 확인 필요');
-  if (assessment.emotionalStability < 5) signals.add('정서 안정 점수 저하');
-  if (assessment.cognitiveScore < 5) signals.add('인지 기능 지표 확인 필요');
+  if (assessment.isCategoryComplete('신체건강') && assessment.healthRisk >= 4) signals.add('건강 이상 신호가 다소 높음');
+  if (assessment.isCategoryComplete('우울') && assessment.depressionScore >= 4) signals.add('우울 관련 표현 확인 필요');
+  if (assessment.isCategoryComplete('불안') && assessment.emotionalStability < 5) signals.add('정서 안정 점수 저하');
+  if (assessment.isCategoryComplete('인지기능') && assessment.cognitiveScore < 5) signals.add('인지 기능 지표 확인 필요');
   if (mealRate < 100 || medicationRate < 100) signals.add('식사·복약 일부 누락');
 
   if (signals.isEmpty) {

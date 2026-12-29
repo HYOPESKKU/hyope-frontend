@@ -321,6 +321,10 @@ class DailyAssessment {
   final List<AdherenceRecord> adherenceRecords;
   final List<String> incompleteCategories;
 
+  /// 이번 통화에서 묻지 않은 영역. 불안·인지는 신호가 있을 때만 물어보므로
+  /// 정상적인 통화에서도 생긴다. 점수 칸의 값은 측정값이 아니다.
+  final List<String> notAskedCategories;
+
   const DailyAssessment({
     required this.id,
     required this.recipientId,
@@ -336,6 +340,7 @@ class DailyAssessment {
     required this.recommendation,
     required this.adherenceRecords,
     this.incompleteCategories = const [],
+    this.notAskedCategories = const [],
   });
 
   /// 날짜를 못 받은 기록. 발신 자체가 실패했을 때 이렇게 온다.
@@ -364,8 +369,13 @@ class DailyAssessment {
   bool get isMeasured => !hasNoDate && !isPlaceholder;
 
   bool isCategoryComplete(String categoryKey) {
-    return !incompleteCategories.contains(categoryKey);
+    return !incompleteCategories.contains(categoryKey) &&
+        !notAskedCategories.contains(categoryKey);
   }
+
+  /// 점수 대신 보여줄 말. 안 물은 것(미실시)과 답을 못 얻은 것(미확인)을 나눈다.
+  String missingLabel(String categoryKey) =>
+      notAskedCategories.contains(categoryKey) ? '미실시' : '미확인';
 
   factory DailyAssessment.fromJson(Map<String, dynamic> json) {
     final rawAdherenceRecords = json['adherenceRecords'];
@@ -386,6 +396,11 @@ class DailyAssessment {
         ? rawIncompleteCategories.map((e) => e.toString()).toList()
         : const <String>[];
 
+    final rawNotAsked = json['notAskedCategories'];
+    final notAskedCategories = rawNotAsked is List
+        ? rawNotAsked.map((e) => e.toString()).toList()
+        : const <String>[];
+
     return DailyAssessment(
       id: _toInt(json['id'] ?? json['assessment_id'] ?? 0),
       recipientId: _toInt(json['recipient_id'] ?? json['recipientId'] ?? 0),
@@ -401,6 +416,7 @@ class DailyAssessment {
       recommendation: json['recommendation'] as String? ?? '',
       adherenceRecords: adherenceRecords,
       incompleteCategories: incompleteCategories,
+      notAskedCategories: notAskedCategories,
     );
   }
 }

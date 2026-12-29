@@ -14,6 +14,9 @@ class MetricSummaryCard extends StatelessWidget {
   /// 잡힌다. 실제로는 못 물어본 것이라, 숫자 대신 미확인으로 표시한다.
   final double? score;
 
+  /// score가 null일 때 보여줄 말('미확인' 또는 '미실시').
+  final String missingLabel;
+
   /// null은 그 날 측정이 안 됐다는 뜻이다(DailyAssessment.isMeasured).
   final List<double?> values;
   final List<DateTime> dates;
@@ -34,6 +37,7 @@ class MetricSummaryCard extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.score,
+    this.missingLabel = '미확인',
     required this.values,
     required this.dates,
     required this.currentIndex,
@@ -95,7 +99,7 @@ class MetricSummaryCard extends StatelessWidget {
     final String statusLabel;
     final Color statusColor;
     if (currentScore == null) {
-      statusLabel = '미확인';
+      statusLabel = missingLabel;
       statusColor = const Color(0xFF9AA2B4);
     } else if (diff == null) {
       statusLabel = '비교 전';
@@ -199,7 +203,7 @@ class MetricSummaryCard extends StatelessWidget {
               // 못 물어본 항목에 채움값을 숫자로 띄우면 보호자가 실제 점수로
               // 읽는다. 값을 감추고 확인이 안 됐다는 사실만 남긴다.
               Text(
-                currentScore == null ? '미확인' : currentScore.toStringAsFixed(1),
+                currentScore == null ? missingLabel : currentScore.toStringAsFixed(1),
                 style: TextStyle(
                   fontSize: currentScore == null ? 18 : 24,
                   height: 1,

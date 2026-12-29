@@ -329,9 +329,10 @@ class _AverageScoresCard extends StatelessWidget {
 
   const _AverageScoresCard({required this.data});
 
-  double _avg(Iterable<double> values) {
+  /// 기간 안에 한 번도 측정하지 못했으면 null.
+  double? _avg(Iterable<double> values) {
     final list = values.toList();
-    if (list.isEmpty) return 0;
+    if (list.isEmpty) return null;
     return list.reduce((a, b) => a + b) / list.length;
   }
 
@@ -342,13 +343,16 @@ class _AverageScoresCard extends StatelessWidget {
     // 주간·월간 평균이 실제보다 좋거나 나쁘게 나온다.
     final measured = data.where((a) => a.isMeasured).toList();
     final source = measured.isEmpty ? data : measured;
+    // 묻지 않았거나 답을 못 얻은 영역의 점수는 채움값이라 평균에서 뺀다.
+    Iterable<DailyAssessment> asked(String key) =>
+        source.where((a) => a.isCategoryComplete(key));
 
     final items = [
       ('종합 위험도', _avg(source.map((a) => a.overallRisk)), const Color(0xFF4F80FF)),
-      ('우울 지표', _avg(source.map((a) => a.depressionScore)), const Color(0xFF8A6DFF)),
-      ('인지 지표', _avg(source.map((a) => a.cognitiveScore)), const Color(0xFF2FB86E)),
-      ('정서 지표', _avg(source.map((a) => a.emotionalStability)), const Color(0xFF6D7CFF)),
-      ('신체 위험', _avg(source.map((a) => a.healthRisk)), const Color(0xFFFF8A3D)),
+      ('우울 지표', _avg(asked('우울').map((a) => a.depressionScore)), const Color(0xFF8A6DFF)),
+      ('인지 지표', _avg(asked('인지기능').map((a) => a.cognitiveScore)), const Color(0xFF2FB86E)),
+      ('정서 지표', _avg(asked('불안').map((a) => a.emotionalStability)), const Color(0xFF6D7CFF)),
+      ('신체 위험', _avg(asked('신체건강').map((a) => a.healthRisk)), const Color(0xFFFF8A3D)),
     ];
 
     return HyopeCard(
@@ -390,7 +394,7 @@ class _AverageScoresCard extends StatelessWidget {
 
 /// 기간 평균 점수 한 칸. (이름, 값, 색) 튜플을 그대로 받는다.
 class _ScoreBox extends StatelessWidget {
-  final (String, double, Color) item;
+  final (String, double?, Color) item;
   final double width;
 
   const _ScoreBox({required this.item, required this.width});
@@ -419,7 +423,7 @@ class _ScoreBox extends StatelessWidget {
           ),
           const SizedBox(height: 6),
           Text(
-            value.toStringAsFixed(1),
+            value?.toStringAsFixed(1) ?? '미실시',
             style: TextStyle(
               fontSize: 22,
               fontWeight: FontWeight.w900,
